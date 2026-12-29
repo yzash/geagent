@@ -1,4 +1,4 @@
-# Migration quote calculator
+# Gemini Agent migration estimator
 
 A single static page (`index.html`). No build step, dependencies or environment variables.
 
