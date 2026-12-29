@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini Agent migration quote calculator</title>
+<meta name="claude:search" content="A quote calculator for a migration from Gemini Enterprise Classic to Gemini Agent, laid out like a cloud pricing calculator. Drag sliders for seats, agents by type and connectors, and a dark quote card shows a fixed fee in US dollars, the weeks on the calendar, devx hours, customer effort and accelerator run hours, updating live. Choose how the one-off accelerator build is handled. A second tab holds the editable planning and commercial assumptions. Also called a migration pricing calculator, price estimator or sizing tool.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Plan: a quote builder. Sliders on the left, one dark quote card on the right that carries the price, the calendar and the breakdown. Single light theme by choice. */
+:root{--bg:#F3F5F9;--card:#FFFFFF;--ink:#0B1020;--ink-2:#2A3145;--muted:#667085;--line:#E3E7EF;--accent:#1E6FFF;--accent-2:#7FB0FF;--accent-3:#C9DDFF;--on-ink:#F3F5F9;--on-ink-muted:#9AA6C0;--f-display:'Bricolage Grotesque','Arial Narrow',Arial,sans-serif;--f-body:'IBM Plex Sans',Arial,sans-serif;--f-mono:'IBM Plex Mono','Courier New',monospace;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 20px 56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
+.top h1{font-family:var(--f-display);font-size:34px;line-height:1.05;font-weight:600;letter-spacing:-.02em}
+.top p{color:var(--muted);margin-top:6px;max-width:60ch}
+.tabs{display:inline-flex;background:#E6EAF2;border-radius:999px;padding:4px;gap:4px}
+.tab{border:0;background:transparent;color:var(--ink-2);font-weight:500;padding:8px 18px;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(11,16,32,.12)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:20px;align-items:start}
+@media (max-width:900px){.calc{grid-template-columns:minmax(0,1fr)}}
+.setup{padding:24px;display:flex;flex-direction:column;gap:24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips span{color:var(--muted);font-size:13px;margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink-2);border-radius:999px;padding:6px 14px;font-weight:500;cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.sect{display:flex;flex-direction:column;gap:16px;padding-top:20px;border-top:1px solid var(--line)}
+.sect h2{font-family:var(--f-display);font-size:18px;font-weight:600;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sect h2 small{font-family:var(--f-mono);font-size:12px;font-weight:400;color:var(--muted)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:6px 16px;align-items:center}
+.ctl label{font-weight:500;color:var(--ink-2)}
+.ctl label small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.ctl input[type=number],.ctl select{width:100%;font-family:var(--f-mono);font-weight:500;text-align:right;color:var(--ink);background:#F7F9FC;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ctl select{text-align:left;font-family:var(--f-body)}
+.ctl input[type=number]:focus,.ctl select:focus{outline:none;border-color:var(--accent);background:var(--card)}
+.ctl input[type=range]{grid-column:1 / -1;width:100%;height:24px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;--p:0%}
+.ctl input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(to right,var(--accent) var(--p),#DCE2EC var(--p))}
+.ctl input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:#DCE2EC}
+.ctl input[type=range]::-moz-range-progress{height:6px;border-radius:999px;background:var(--accent)}
+.ctl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--card);border:2px solid var(--accent);box-shadow:0 1px 3px rgba(11,16,32,.25)}
+.ctl input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--card);border:2px solid var(--accent);box-shadow:0 1px 3px rgba(11,16,32,.25)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+@media (max-width:560px){.two{grid-template-columns:minmax(0,1fr)}}
+.wide{grid-template-columns:minmax(0,1fr) 260px}
+.side{display:flex;flex-direction:column;gap:20px;position:sticky;top:20px}
+@media (max-width:900px){.side{position:static}}
+.quote{background:var(--ink);color:var(--on-ink);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:20px}
+.quote .k{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--on-ink-muted)}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big .n{font-family:var(--f-display);font-size:72px;line-height:.9;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.big .u{font-size:16px;color:var(--on-ink-muted);max-width:18ch}
+.strip{display:flex;gap:3px;height:36px}
+.strip div{min-width:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--ink);transition:flex-grow .25s ease}
+.strip .s1{background:var(--accent-3)}.strip .s2{background:var(--accent-2)}.strip .s3{background:#FFFFFF}
+.legend{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--on-ink-muted)}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:1px solid #232B42;padding-top:20px}
+.tile{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile .v{font-family:var(--f-display);font-size:26px;line-height:1.1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .l{font-size:12px;color:var(--on-ink-muted)}
+.lines{border-top:1px solid #232B42;padding-top:16px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.lines div{display:flex;justify-content:space-between;gap:12px;color:var(--on-ink-muted)}
+.lines div b{color:var(--on-ink);font-weight:500;font-family:var(--f-mono);white-space:nowrap}
+.lines div.tot{color:var(--on-ink);font-weight:600;border-top:1px solid #232B42;padding-top:8px}
+.lines div.tot b{font-weight:600}
+.where{padding:24px;display:flex;flex-direction:column;gap:14px}
+.where h2{font-family:var(--f-display);font-size:18px;font-weight:600;letter-spacing:-.01em}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.bar .nm{font-weight:500;color:var(--ink-2)}
+.bar .nm small{font-weight:400;color:var(--muted);margin-left:6px}
+.bar .vl{font-family:var(--f-mono);font-size:13px;color:var(--ink);white-space:nowrap}
+.bar .tr{grid-column:1 / -1;height:8px;border-radius:999px;background:#EDF0F6;overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .25s ease}
+.fine{font-size:12px;color:var(--muted)}
+.ratecard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;font-size:13px}
+.ratecard div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px;color:var(--ink-2)}
+.ratecard div b{font-family:var(--f-mono);font-weight:500;color:var(--ink);white-space:nowrap}
+.assume{display:flex;flex-direction:column;gap:20px}
+.agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:900px){.agrid{grid-template-columns:minmax(0,1fr)}}
+.acard{padding:24px;display:flex;flex-direction:column;gap:14px}
+.acard h2{font-family:var(--f-display);font-size:18px;font-weight:600;letter-spacing:-.01em}
+.acard .ctl{grid-template-columns:minmax(0,1fr) 110px}
+.ahead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.ahead p{color:var(--muted);max-width:70ch}
+.reset{border:1px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 18px;font-weight:500;cursor:pointer}
+.reset:hover{background:var(--ink);color:var(--on-ink)}
+.acard ul{margin:0;padding-left:18px;color:var(--ink-2)}
+.acard li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+<div>
+<h1>Migration quote calculator</h1>
+<p>Gemini Enterprise Classic to Gemini Agent. Set the size of the setup and read a fixed fee in US dollars.</p>
+</div>
+<div class="tabs" role="tablist" aria-label="Views">
+<button class="tab" role="tab" id="tab-calculator" aria-controls="view-calculator" aria-selected="true" data-view="calculator" type="button">Calculator</button>
+<button class="tab" role="tab" id="tab-assumptions" aria-controls="view-assumptions" aria-selected="false" data-view="assumptions" type="button">Assumptions</button>
+</div>
+</header>
+
+<form id="inputs" autocomplete="off">
+
+<section id="view-calculator" role="tabpanel" aria-labelledby="tab-calculator" class="calc">
+<div class="card setup">
+<div class="chips" role="group" aria-label="Example setups">
+<span>Load an example</span>
+<button class="chip" type="button" data-preset="100">100 seats</button>
+<button class="chip" type="button" data-preset="1000">1,000 seats</button>
+<button class="chip" type="button" data-preset="5000">5,000 seats</button>
+</div>
+
+<div class="sect" style="border-top:0;padding-top:0">
+<h2>Size</h2>
+<div class="ctl"><label for="seats">Seats</label><input id="seats" type="number" min="1" step="1" value="1000" inputmode="numeric"><input id="seatsR" type="range" min="50" max="10000" step="50" value="1000" aria-label="Seats slider" data-pair="seats"></div>
+</div>
+
+<div class="sect">
+<h2>Agents to migrate <small id="agentTotal"></small></h2>
+<div class="ctl"><label for="chat">Chat agents</label><input id="chat" type="number" min="0" step="1" value="20" inputmode="numeric"><input id="chatR" type="range" min="0" max="100" step="1" value="20" aria-label="Chat agents slider" data-pair="chat"></div>
+<div class="ctl"><label for="workflow">Workflow agents</label><input id="workflow" type="number" min="0" step="1" value="20" inputmode="numeric"><input id="workflowR" type="range" min="0" max="100" step="1" value="20" aria-label="Workflow agents slider" data-pair="workflow"></div>
+<div class="ctl"><label for="complex">Complex workflows</label><input id="complex" type="number" min="0" step="1" value="10" inputmode="numeric"><input id="complexR" type="range" min="0" max="100" step="1" value="10" aria-label="Complex workflows slider" data-pair="complex"></div>
+</div>
+
+<div class="sect">
+<h2>Connectors to configure <small id="connTotal"></small></h2>
+<div class="two">
+<div class="ctl"><label for="builtin">Built-in</label><input id="builtin" type="number" min="0" step="1" value="6" inputmode="numeric"><input id="builtinR" type="range" min="0" max="30" step="1" value="6" aria-label="Built-in connectors slider" data-pair="builtin"></div>
+<div class="ctl"><label for="mcp">Custom MCP servers</label><input id="mcp" type="number" min="0" step="1" value="2" inputmode="numeric"><input id="mcpR" type="range" min="0" max="15" step="1" value="2" aria-label="Custom MCP servers slider" data-pair="mcp"></div>
+</div>
+</div>
+
+<div class="sect">
+<h2>Team and extras</h2>
+<div class="two">
+<div class="ctl"><label for="parallel">People verifying in parallel</label><input id="parallel" type="number" min="1" step="1" value="2" inputmode="numeric"><input id="parallelR" type="range" min="1" max="8" step="1" value="2" aria-label="People in parallel slider" data-pair="parallel"></div>
+<div class="ctl"><label for="notebooks">Notebooks to verify by hand</label><input id="notebooks" type="number" min="0" step="1" value="0" inputmode="numeric"><input id="notebooksR" type="range" min="0" max="200" step="1" value="0" aria-label="Notebooks slider" data-pair="notebooks"></div>
+</div>
+</div>
+
+<div class="sect">
+<h2>Accelerator build <small>one-off, built once</small></h2>
+<div class="ctl wide"><label for="accelMode">How the build is handled in this quote<small>The three accelerators cost a fixed sum to build. Pick who pays.</small></label>
+<select id="accelMode">
+<option value="funded">Funded separately, not in this quote</option>
+<option value="full">Add the full build to this quote</option>
+<option value="amortise">Add a share, spread over several migrations</option>
+</select></div>
+<div class="ctl" id="amortRow" hidden><label for="amortN">Migrations the build is spread over</label><input id="amortN" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
+</div>
+</div>
+
+<aside class="side" aria-live="polite">
+<div class="quote">
+<div>
+<p class="k">Quoted fixed fee, USD</p>
+<div class="big"><span class="n" id="oPrice"></span><span class="u" id="oPriceNote">for the migration services</span></div>
+</div>
+<div>
+<p class="k" style="margin-bottom:10px">On the calendar: <span id="oElapsed" style="color:var(--on-ink)"></span> weeks</p>
+<div class="strip" id="oStrip" role="img" aria-label="Weeks by phase"></div>
+<div class="legend" id="oLegend" style="margin-top:12px"></div>
+</div>
+<div class="tiles">
+<div class="tile"><span class="v" id="oHours"></span><span class="l">devx hours, all people</span></div>
+<div class="tile"><span class="v" id="oOwner"></span><span class="l">hours from agent owners, not billed</span></div>
+<div class="tile"><span class="v" id="oRun"></span><span class="l">accelerator run hours, not billed</span></div>
+</div>
+<div class="lines" id="oLines"></div>
+<div class="lines" id="oMilestones"></div>
+</div>
+<div class="card where">
+<h2>Where the effort goes</h2>
+<div id="oBars" style="display:flex;flex-direction:column;gap:12px"></div>
+<p class="fine">The accelerators run alongside the devx work, so the middle phase takes the longer of the two. Accelerators are assumed to be built. Figures are planning assumptions until the benchmark is run; change them in the Assumptions tab.</p>
+</div>
+<div class="card where">
+<h2>What the price works out to per unit</h2>
+<div class="ratecard" id="oRates"></div>
+<p class="fine">Derived from the effort model at the hourly rate, with the buffer. The quote above is computed from the full model, not from these rounded units.</p>
+</div>
+</aside>
+</section>
+
+<section id="view-assumptions" role="tabpanel" aria-labelledby="tab-assumptions" class="assume" hidden>
+<div class="ahead">
+<p>These rates drive the estimate and the price. The effort defaults come from the point-of-view deck and are not measured yet. The commercial defaults are devx planning decisions.</p>
+<button class="reset" type="button" id="resetAssumptions">Reset to defaults</button>
+</div>
+<div class="agrid">
+<div class="card acard">
+<h2>Commercial</h2>
+<div class="ctl"><label for="rate">Hourly rate<small>USD per devx hour, blended</small></label><input id="rate" type="number" min="0" step="5" value="100" inputmode="decimal"></div>
+<div class="ctl"><label for="hoursPerDay">Billable hours per day</label><input id="hoursPerDay" type="number" min="1" max="12" step="0.5" value="8" inputmode="decimal"></div>
+<div class="ctl"><label for="bufferPct">Fixed-fee buffer<small>% added because the effort is an estimate until the benchmark runs</small></label><input id="bufferPct" type="number" min="0" step="1" value="15" inputmode="decimal"></div>
+<div class="ctl"><label for="roundTo">Round the fee to the nearest<small>USD</small></label><input id="roundTo" type="number" min="1" step="100" value="500" inputmode="numeric"></div>
+<div class="ctl"><label for="minFee">Minimum fee<small>USD, covers kick-off, plan and close-out on small setups</small></label><input id="minFee" type="number" min="0" step="500" value="7500" inputmode="numeric"></div>
+<div class="ctl"><label for="accelCost">Accelerator build, fixed price<small>USD, one-off for all three</small></label><input id="accelCost" type="number" min="0" step="1000" value="120000" inputmode="numeric"></div>
+<div class="ctl"><label for="manualDays">Manual conversion and evaluation without accelerators<small>days per agent. Our assumption, for the payback view only</small></label><input id="manualDays" type="number" min="0" step="0.1" value="1.5" inputmode="decimal"></div>
+<p class="fine">Payment milestones: 30% at assessment sign-off, 40% when the converted skills are verified, 30% at go-live.</p>
+</div>
+<div class="card acard">
+<h2>Accelerator runs</h2>
+<div class="ctl"><label for="assessHours">Assessment<small>hours per setup</small></label><input id="assessHours" type="number" min="0" step="0.5" value="3" inputmode="decimal"></div>
+<div class="ctl"><label for="convertMin">Conversion<small>minutes per agent</small></label><input id="convertMin" type="number" min="0" step="1" value="5" inputmode="decimal"></div>
+<div class="ctl"><label for="evalHours">Evaluation<small>hours per agent</small></label><input id="evalHours" type="number" min="0" step="0.25" value="1" inputmode="decimal"></div>
+<div class="ctl"><label for="evalParallel">Evaluation runs at the same time</label><input id="evalParallel" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+<div class="ctl"><label for="runHoursPerWeek">Hours the accelerators can run<small>per week. A signed-in user starts each run</small></label><input id="runHoursPerWeek" type="number" min="1" step="1" value="40" inputmode="numeric"></div>
+<p class="fine">Run time is not billed. The accelerators run alongside the devx work, not before it. The middle phase lasts as long as the slower of the two: people verifying skills, or the conversion and evaluation runs.</p>
+</div>
+<div class="card acard">
+<h2>Verifying converted skills</h2>
+<div class="ctl"><label for="vChat">Chat agent<small>days each</small></label><input id="vChat" type="number" min="0" step="0.05" value="0.3" inputmode="decimal"></div>
+<div class="ctl"><label for="vWorkflow">Workflow agent<small>days each</small></label><input id="vWorkflow" type="number" min="0" step="0.05" value="0.3" inputmode="decimal"></div>
+<div class="ctl"><label for="vComplex">Complex workflow<small>days each</small></label><input id="vComplex" type="number" min="0" step="0.05" value="0.3" inputmode="decimal"></div>
+<div class="ctl"><label for="nbDays">Notebook<small>days each. Placeholder, not measured</small></label><input id="nbDays" type="number" min="0" step="0.05" value="0.25" inputmode="decimal"></div>
+</div>
+<div class="card acard">
+<h2>Set-up and data</h2>
+<div class="ctl"><label for="invBase">Verify the inventory<small>days, fixed part</small></label><input id="invBase" type="number" min="0" step="0.25" value="1" inputmode="decimal"></div>
+<div class="ctl"><label for="invPerAgent">Verify the inventory<small>days per agent</small></label><input id="invPerAgent" type="number" min="0" step="0.01" value="0.02" inputmode="decimal"></div>
+<div class="ctl"><label for="dataBase">Verify chats, history, user skills<small>days per 100 seats, by sample</small></label><input id="dataBase" type="number" min="0" step="0.25" value="1" inputmode="decimal"></div>
+<div class="ctl"><label for="connDays">Configure a connector<small>days each</small></label><input id="connDays" type="number" min="0" step="0.1" value="0.5" inputmode="decimal"></div>
+</div>
+<div class="card acard">
+<h2>Testing, rollout and people</h2>
+<div class="ctl"><label for="itPerAgent">Integration testing<small>days per agent</small></label><input id="itPerAgent" type="number" min="0" step="0.01" value="0.03" inputmode="decimal"></div>
+<div class="ctl"><label for="itPerConn">Integration testing<small>days per connector</small></label><input id="itPerConn" type="number" min="0" step="0.05" value="0.2" inputmode="decimal"></div>
+<div class="ctl"><label for="uatBase">UAT and go-live support<small>days, fixed part</small></label><input id="uatBase" type="number" min="0" step="0.25" value="1" inputmode="decimal"></div>
+<div class="ctl"><label for="uatPerAgent">UAT and go-live support<small>days per agent</small></label><input id="uatPerAgent" type="number" min="0" step="0.01" value="0.06" inputmode="decimal"></div>
+<div class="ctl"><label for="omPct">Outcome Manager<small>% of the effort above</small></label><input id="omPct" type="number" min="0" step="1" value="10" inputmode="decimal"></div>
+<div class="ctl"><label for="ownerLow">Agent owner time, low<small>hours per agent</small></label><input id="ownerLow" type="number" min="0" step="0.5" value="2" inputmode="decimal"></div>
+<div class="ctl"><label for="ownerHigh">Agent owner time, high<small>hours per agent</small></label><input id="ownerHigh" type="number" min="0" step="0.5" value="3" inputmode="decimal"></div>
+<div class="ctl"><label for="daysPerWeek">Working days per week</label><input id="daysPerWeek" type="number" min="1" max="7" step="1" value="5" inputmode="numeric"></div>
+</div>
+<div class="card acard">
+<h2>What the price leaves out</h2>
+<ul>
+<li>Rebuilding interactive artifacts, and work on coded agents.</li>
+<li>Workflows that need enforced approvals, saved state or event triggers. They are sized after classification.</li>
+<li>Gemini Agent licences, model usage, the compute the accelerators run on, and travel.</li>
+<li>The customer's own time: agent owners give test questions and sign off, 2 to 3 hours per agent.</li>
+</ul>
+<p class="fine">Price = devx days × hours per day × hourly rate, plus the buffer, rounded, and never below the minimum fee. Data verification is by sample, so it grows more slowly than seats: days per 100 seats × (seats ÷ 100) to the power 0.46. Time to migrate is set-up (half a week to one week), plus the longer of skill verification (split across the people in parallel) and the conversion and evaluation runs, plus testing, UAT and go-live (at least one week), rounded up to the nearest half week.</p>
+</div>
+</div>
+</section>
+</form>
+</div>
+
+<script>
+const IDS=['seats','chat','workflow','complex','builtin','mcp','notebooks','parallel','amortN','rate','hoursPerDay','bufferPct','roundTo','minFee','accelCost','manualDays','assessHours','convertMin','evalHours','vChat','vWorkflow','vComplex','connDays','invBase','invPerAgent','dataBase','itPerAgent','itPerConn','uatBase','uatPerAgent','nbDays','omPct','ownerLow','ownerHigh','daysPerWeek','evalParallel','runHoursPerWeek'];
+const ASSUME={rate:100,hoursPerDay:8,bufferPct:15,roundTo:500,minFee:7500,accelCost:120000,manualDays:1.5,assessHours:3,convertMin:5,evalHours:1,vChat:0.3,vWorkflow:0.3,vComplex:0.3,connDays:0.5,invBase:1,invPerAgent:0.02,dataBase:1,itPerAgent:0.03,itPerConn:0.2,uatBase:1,uatPerAgent:0.06,nbDays:0.25,omPct:10,ownerLow:2,ownerHigh:3,daysPerWeek:5,evalParallel:1,runHoursPerWeek:40};
+const PRESETS={100:{seats:100,chat:4,workflow:4,complex:2,builtin:3,mcp:0},1000:{seats:1000,chat:20,workflow:20,complex:10,builtin:6,mcp:2},5000:{seats:5000,chat:40,workflow:40,complex:20,builtin:9,mcp:3}};
+const $=id=>document.getElementById(id);
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)&&v>=0?v:0};
+const f1=x=>(Math.round(x*10)/10).toLocaleString('en-US',{maximumFractionDigits:1});
+const f0=x=>Math.round(x).toLocaleString('en-US');
+const usd=x=>'$'+f0(x);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function calculate(v){
+  const agents=v.chat+v.workflow+v.complex, conns=v.builtin+v.mcp, dpw=Math.max(1,v.daysPerWeek), par=Math.max(1,v.parallel), hpd=Math.max(1,v.hoursPerDay);
+  const lines=[
+    {work:'Verify converted skills',who:'AI engineer',days:v.chat*v.vChat+v.workflow*v.vWorkflow+v.complex*v.vComplex,phase:'verify'},
+    {work:'Configure connectors',who:'Engineer',days:conns*v.connDays,phase:'setup'},
+    {work:'Verify chats, history, user skills',who:'Engineer',days:v.dataBase*Math.pow(Math.max(v.seats,1)/100,0.46),phase:'setup'},
+    {work:'Verify the inventory and plan',who:'AI engineer',days:v.invBase+agents*v.invPerAgent,phase:'setup'},
+    {work:'Integration testing',who:'Engineer, QA',days:agents*v.itPerAgent+conns*v.itPerConn,phase:'close'},
+    {work:'UAT and go-live support',who:'AI engineer, Practice',days:agents>0?v.uatBase+agents*v.uatPerAgent:0,phase:'close'}
+  ];
+  if(v.notebooks>0) lines.push({work:'Notebooks, verified by hand',who:'Engineer',days:v.notebooks*v.nbDays,phase:'verify'});
+  const sub=lines.reduce((a,l)=>a+l.days,0);
+  lines.push({work:'Outcome Manager',who:'throughout',days:sub*v.omPct/100,phase:'om'});
+  const total=lines.reduce((a,l)=>a+l.days,0);
+  const wk=p=>lines.filter(l=>l.phase===p).reduce((a,l)=>a+l.days,0)/dpw;
+  const setup=Math.min(1,Math.max(0.5,wk('setup')/par));
+  const verifyPeople=wk('verify')/par;
+  const runWeeks=(agents*v.convertMin/60+agents*v.evalHours)/(Math.max(1,v.evalParallel)*Math.max(1,v.runHoursPerWeek));
+  const verify=Math.max(verifyPeople,runWeeks);
+  const pacedBy=runWeeks>verifyPeople?'paced by the accelerator runs':'paced by people verifying';
+  const close=Math.max(1,wk('close')/par+0.5);
+  const runHours=v.assessHours+agents*v.convertMin/60+agents*v.evalHours;
+  // Price
+  const hours=total*hpd;
+  const base=hours*v.rate;
+  const buffer=base*v.bufferPct/100;
+  const raw=base+buffer;
+  const step=Math.max(1,v.roundTo);
+  let fee=Math.round(raw/step)*step;
+  const floored=fee<v.minFee;
+  if(floored) fee=v.minFee;
+  const mode=$('accelMode').value;
+  let accel=0, accelLabel='';
+  if(mode==='full'){accel=v.accelCost;accelLabel='Accelerator build, one-off';}
+  else if(mode==='amortise'){const n=Math.max(1,Math.round(v.amortN));accel=Math.round(v.accelCost/n/step)*step;accelLabel='Accelerator build, 1 of '+n+' shares';}
+  const quote=fee+accel;
+  // Rate card, with buffer
+  const k=hpd*v.rate*(1+v.bufferPct/100)*(1+v.omPct/100);
+  const perAgent=((v.vChat+v.vWorkflow+v.vComplex)/3+v.invPerAgent+v.itPerAgent+v.uatPerAgent)*k;
+  const perConn=(v.connDays+v.itPerConn)*k;
+  const perNb=v.nbDays*k;
+  const fixed=(v.invBase+v.uatBase)*k;
+  const dataFee=v.dataBase*Math.pow(Math.max(v.seats,1)/100,0.46)*k;
+  // Payback: saving per agent vs manual
+  const avgVerify=(v.vChat+v.vWorkflow+v.vComplex)/3;
+  const savePerAgent=Math.max(0,v.manualDays-avgVerify)*hpd*v.rate;
+  const paybackAgents=savePerAgent>0?v.accelCost/savePerAgent:null;
+  return {agents,conns,lines,total,weeks:total/dpw,dpw,hours,base,buffer,raw,fee,floored,accel,accelLabel,quote,mode,
+    rates:{perAgent,perConn,perNb,fixed,dataFee},savePerAgent,paybackAgents,
+    phases:[{name:'Assess, export and configure',weeks:setup,cls:'s1'},{name:'Convert, evaluate and verify',weeks:verify,cls:'s2',note:pacedBy},{name:'Testing, UAT and go-live',weeks:close,cls:'s3'}],
+    elapsed:Math.ceil((setup+verify+close)*2-1e-9)/2,runHours,
+    ownerLow:agents*Math.min(v.ownerLow,v.ownerHigh),ownerHigh:agents*Math.max(v.ownerLow,v.ownerHigh)};
+}
+
+function fill(r){const lo=+r.min,hi=+r.max,x=Math.min(hi,Math.max(lo,+r.value||0));r.style.setProperty('--p',((x-lo)/(hi-lo)*100)+'%')}
+
+function render(){
+  const v={};IDS.forEach(id=>v[id]=num(id));
+  const r=calculate(v);
+  $('amortRow').hidden=$('accelMode').value!=='amortise';
+  $('agentTotal').textContent=r.agents+' in total';
+  $('connTotal').textContent=r.conns+' in total';
+  $('oPrice').textContent=usd(r.quote);
+  $('oPriceNote').textContent=r.accel>0?'migration services plus the accelerator build':'for the migration services, accelerators already built';
+  $('oElapsed').textContent=f1(r.elapsed);
+  $('oHours').textContent=f0(r.hours);
+  $('oRun').textContent=f0(r.runHours);
+  $('oOwner').textContent=r.ownerLow===r.ownerHigh?f0(r.ownerLow):f0(r.ownerLow)+'\u2013'+f0(r.ownerHigh);
+  $('oStrip').innerHTML=r.phases.map(p=>'<div class="'+p.cls+'" style="flex-grow:'+Math.max(p.weeks,0.05)+'">'+f1(p.weeks)+'</div>').join('');
+  $('oStrip').setAttribute('aria-label',r.phases.map(p=>p.name+' '+f1(p.weeks)+' weeks').join(', '));
+  const sw={s1:'var(--accent-3)',s2:'var(--accent-2)',s3:'#FFFFFF'};
+  $('oLegend').innerHTML=r.phases.map(p=>'<span><i style="background:'+sw[p.cls]+'"></i>'+esc(p.name)+', '+f1(p.weeks)+' weeks'+(p.note?' ('+esc(p.note)+')':'')+'</span>').join('');
+  const L=[];
+  L.push('<div><span>'+f0(r.hours)+' devx hours × '+usd(v.rate)+'</span><b>'+usd(r.base)+'</b></div>');
+  if(v.bufferPct>0) L.push('<div><span>Fixed-fee buffer, '+f1(v.bufferPct)+'%</span><b>'+usd(r.buffer)+'</b></div>');
+  L.push('<div><span>'+(r.floored?'Raised to the minimum fee':'Rounded to the nearest '+usd(v.roundTo))+'</span><b>'+usd(r.fee)+'</b></div>');
+  if(r.accel>0) L.push('<div><span>'+esc(r.accelLabel)+'</span><b>'+usd(r.accel)+'</b></div>');
+  L.push('<div class="tot"><span>Quoted fixed fee</span><b>'+usd(r.quote)+'</b></div>');
+  $('oLines').innerHTML=L.join('');
+  const m=[['30% at assessment sign-off',0.3],['40% when converted skills are verified',0.4],['30% at go-live',0.3]];
+  $('oMilestones').innerHTML='<div><span class="k" style="font-size:11px">Payment milestones</span></div>'+m.map(x=>'<div><span>'+x[0]+'</span><b>'+usd(r.quote*x[1])+'</b></div>').join('');
+  const max=Math.max(...r.lines.map(l=>l.days),0.0001);
+  $('oBars').innerHTML=r.lines.map(l=>'<div class="bar"><span class="nm">'+esc(l.work)+'<small>'+esc(l.who)+'</small></span><span class="vl">'+f1(l.days)+(f1(l.days)==='1'?' day':' days')+'</span><span class="tr"><i style="width:'+(l.days/max*100)+'%"></i></span></div>').join('')+'<div class="bar"><span class="nm" style="color:var(--ink);font-weight:600">Total</span><span class="vl" style="font-weight:500">'+f1(r.total)+' days, '+f1(r.weeks)+' weeks, '+f0(r.hours)+' hours</span></div>';
+  const R=r.rates;
+  $('oRates').innerHTML=[
+    ['Per agent, any type','about '+usd(Math.round(R.perAgent/5)*5)],
+    ['Per connector','about '+usd(Math.round(R.perConn/5)*5)],
+    ['Fixed part, inventory and UAT','about '+usd(Math.round(R.fixed/50)*50)],
+    ['Data verification at '+f0(v.seats)+' seats','about '+usd(Math.round(R.dataFee/50)*50)],
+    ['Per notebook, if any','about '+usd(Math.round(R.perNb/5)*5)],
+    ['Accelerator build pays back after',r.paybackAgents?f0(r.paybackAgents)+' agents':'n/a']
+  ].map(x=>'<div><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join('');
+  document.querySelectorAll('[data-preset]').forEach(b=>{const p=PRESETS[b.dataset.preset];b.setAttribute('aria-pressed',Object.keys(p).every(k=>v[k]===p[k])?'true':'false')});
+  document.querySelectorAll('input[type=range]').forEach(fill);
+}
+
+function setField(id,val){const e=$(id);e.value=val;e.dispatchEvent(new Event('input',{bubbles:true}))}
+$('inputs').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.pair){const n=$(t.dataset.pair);if(n.value!==t.value)n.value=t.value}
+  else{const r=$(t.id+'R');if(r){const x=Math.min(+r.max,Math.max(+r.min,parseFloat(t.value)||0));if(+r.value!==x)r.value=x}}
+  render();
+});
+$('inputs').addEventListener('change',render);
+$('inputs').addEventListener('submit',e=>e.preventDefault());
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{const p=PRESETS[b.dataset.preset];Object.keys(p).forEach(k=>setField(k,p[k]))}));
+$('resetAssumptions').addEventListener('click',()=>Object.keys(ASSUME).forEach(k=>setField(k,ASSUME[k])));
+
+function show(view){
+  const v=view==='assumptions'?'assumptions':'calculator';
+  ['calculator','assumptions'].forEach(n=>{$('view-'+n).hidden=n!==v;$('tab-'+n).setAttribute('aria-selected',n===v?'true':'false')});
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{location.hash=t.dataset.view;show(t.dataset.view)}));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+render();
+</script>
+</body>
+</html>
