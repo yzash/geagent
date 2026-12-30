@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gemini Agent migration estimator</title>
-<meta name="claude:search" content="A customer-facing estimator for migrating from Gemini Enterprise Classic to Gemini Agent, laid out like a cloud pricing calculator. Move sliders for seats, agents by type, connectors and notebooks, and a dark card shows a fixed fee in US dollars, an approximate timeline in weeks by phase, payment milestones and the hours the customer's agent owners spend. A rate card and inclusions sit below. Also called a migration pricing calculator or quote estimator.">
+<meta name="claude:search" content="A customer-facing estimator for moving from Gemini Enterprise Classic to Gemini Agent, laid out like a cloud pricing calculator. Choose platform setup only at a fixed fee, or a full migration, then move sliders for seats, agents by type, connectors and notebooks; a dark card shows a fixed fee in US dollars, an approximate timeline in weeks, payment milestones and the hours the customer's agent owners spend. A rate card and inclusions sit below. Also called a migration pricing calculator or quote estimator.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Plan: a quote builder for customers and partners. Inputs on the left, one dark card on the right with the fee and the calendar. Light theme only. */
@@ -36,7 +36,7 @@ button,input,select{font:inherit}
 <div>
 <p class="brand">devx labs &nbsp;/&nbsp; Gemini Enterprise Classic to Gemini Agent</p>
 <h1>Migration estimator</h1>
-<p>Set the size of your Gemini Enterprise setup and read a fixed fee in US dollars, an approximate timeline and what your team contributes. The fee scales with the agents we move and the seats we move them for.</p>
+<p>Two ways to start: set up the platform for a fixed fee, or migrate everything. Pick the scope, set the size of your Gemini Enterprise setup, and read a fixed fee in US dollars, an approximate timeline and what your team contributes.</p>
 </div>
 </header>
 
@@ -71,34 +71,40 @@ button,input,select{font:inherit}
 </style>
 <section class="calc">
 <div class="card setup">
-<div class="chips" role="group" aria-label="Example setups">
+<div class="chips" role="group" aria-label="Scope">
+<span>Scope</span>
+<button class="chip" type="button" data-scope="full" aria-pressed="true">Full migration</button>
+<button class="chip" type="button" data-scope="platform" aria-pressed="false">Platform setup only</button>
+</div>
+<input type="hidden" id="scope" value="full">
+<div class="chips" role="group" aria-label="Example setups" data-full>
 <span>Load an example</span>
 <button class="chip" type="button" data-preset="100">100 seats</button>
 <button class="chip" type="button" data-preset="1000">1,000 seats</button>
 <button class="chip" type="button" data-preset="5000">5,000 seats</button>
 </div>
 
-<div class="sect" style="border-top:0;padding-top:0">
+<div class="sect" data-full>
 <h2>Seats</h2>
 <div class="ctl"><label for="seats">Users moving to Gemini Agent</label><input id="seats" type="number" min="1" step="1" value="1000" inputmode="numeric"><input id="seatsR" type="range" min="50" max="10000" step="50" value="1000" aria-label="Seats slider" data-pair="seats"></div>
 </div>
 
-<div class="sect">
+<div class="sect" data-full>
 <h2>Agents to migrate <small id="agentTotal"></small></h2>
 <div class="ctl"><label for="chat">Chat and knowledge agents</label><input id="chat" type="number" min="0" step="1" value="20" inputmode="numeric"><input id="chatR" type="range" min="0" max="100" step="1" value="20" aria-label="Chat agents slider" data-pair="chat"></div>
 <div class="ctl"><label for="workflow">Workflow agents</label><input id="workflow" type="number" min="0" step="1" value="20" inputmode="numeric"><input id="workflowR" type="range" min="0" max="100" step="1" value="20" aria-label="Workflow agents slider" data-pair="workflow"></div>
 <div class="ctl"><label for="complex">Complex workflows<small>Conditional, approval or multi-step</small></label><input id="complex" type="number" min="0" step="1" value="10" inputmode="numeric"><input id="complexR" type="range" min="0" max="100" step="1" value="10" aria-label="Complex workflows slider" data-pair="complex"></div>
 </div>
 
-<div class="sect">
+<div class="sect" id="connSect">
 <h2>Connectors to set up again <small id="connTotal"></small></h2>
 <div class="two">
-<div class="ctl"><label for="builtin">Built-in connectors</label><input id="builtin" type="number" min="0" step="1" value="6" inputmode="numeric"><input id="builtinR" type="range" min="0" max="30" step="1" value="6" aria-label="Built-in connectors slider" data-pair="builtin"></div>
+<div class="ctl"><label for="builtin">Built-in connectors<small>Ten included; more are priced</small></label><input id="builtin" type="number" min="0" step="1" value="6" inputmode="numeric"><input id="builtinR" type="range" min="0" max="30" step="1" value="6" aria-label="Built-in connectors slider" data-pair="builtin"></div>
 <div class="ctl"><label for="mcp">Custom MCP servers<small>Three included; more are priced</small></label><input id="mcp" type="number" min="0" step="1" value="2" inputmode="numeric"><input id="mcpR" type="range" min="0" max="15" step="1" value="2" aria-label="Custom MCP servers slider" data-pair="mcp"></div>
 </div>
 </div>
 
-<div class="sect">
+<div class="sect" data-full>
 <h2>Extras and pace</h2>
 <div class="two">
 <div class="ctl"><label for="notebooks">Notebooks to verify by hand</label><input id="notebooks" type="number" min="0" step="1" value="0" inputmode="numeric"><input id="notebooksR" type="range" min="0" max="200" step="1" value="0" aria-label="Notebooks slider" data-pair="notebooks"></div>
@@ -106,7 +112,7 @@ button,input,select{font:inherit}
 </div>
 </div>
 
-<div class="sect">
+<div class="sect" data-full>
 <h2>Accelerator build <small>built once, reused on every migration</small></h2>
 <div class="ctl wide"><label for="accelMode">How the one-off build is handled<small>Three accelerators: assessment, agent-to-skill converter, evaluation suite</small></label>
 <select id="accelMode">
@@ -152,26 +158,29 @@ button,input,select{font:inherit}
 .panel ul{margin:0;padding-left:18px;color:var(--ink-2);font-size:14px}
 .panel li{margin-bottom:6px}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.cols.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){.cols.three{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.cols{grid-template-columns:minmax(0,1fr)}}
 .cols h3{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:400;margin-bottom:8px}
 </style>
 <aside class="side" aria-live="polite">
 <div class="quote">
 <div>
-<p class="k">Fixed fee, USD</p>
+<p class="k" id="oFeeLabel">Fixed fee, USD</p>
 <div class="big"><span class="n" id="oPrice"></span><span class="u" id="oPriceNote"></span></div>
 </div>
 <div>
 <p class="k">Approximate timeline</p>
-<p class="weeks"><span id="oElapsed"></span><small>weeks, with the accelerators in place</small></p>
+<p class="weeks"><span id="oElapsed"></span><small id="oElapsedNote">weeks, with the accelerators in place</small></p>
 <div class="strip" id="oStrip" role="img" aria-label="Weeks by phase"></div>
 <div class="legend" id="oLegend"></div>
 </div>
-<div class="tiles">
+<div class="tiles" data-full>
 <div class="tile"><span class="v" id="oPerSeat"></span><span class="l">per seat</span></div>
 <div class="tile"><span class="v" id="oOwner"></span><span class="l">hours from your agent owners</span></div>
 <div class="tile"><span class="v" id="oRun"></span><span class="l">accelerator run hours, not billed</span></div>
 </div>
+<div class="lines" id="oScope" hidden></div>
 <div class="lines" id="oLines"></div>
 <div class="lines" id="oMilestones"></div>
 </div>
@@ -179,30 +188,42 @@ button,input,select{font:inherit}
 <div class="card panel">
 <h2>Rate card</h2>
 <div class="rates">
-<div><span>Base fee<small>Kick-off, inventory and plan, UAT lead, close-out</small></span><b>$5,000</b></div>
-<div><span>Per agent<small>Classified, converted and verified to your owner's sign-off</small></span><b>$450</b></div>
-<div><span>Per seat, first 500</span><b>$20</b></div>
-<div><span>Per seat, 501 to 2,500</span><b>$15</b></div>
+<div><span>Platform setup<small>Option 1 on its own, and the base of every full migration</small></span><b>$12,000</b></div>
+<div><span>Per agent<small>Full migration. Classified, converted and verified to your owner's sign-off</small></span><b>$250</b></div>
+<div><span>Per seat, first 500<small>Full migration</small></span><b>$12</b></div>
+<div><span>Per seat, 501 to 2,500</span><b>$11</b></div>
 <div><span>Per seat, above 2,500</span><b>$10</b></div>
-<div><span>Notebook, verified by hand</span><b>$250</b></div>
+<div><span>Built-in connector beyond the tenth</span><b>$400</b></div>
 <div><span>Custom MCP server beyond the third</span><b>$750</b></div>
-<div><span>Minimum fee</span><b>$7,500</b></div>
+<div><span>Notebook, verified by hand</span><b>$250</b></div>
 <div><span>Accelerator build, one-off<small>Assessment, converter and evaluation suite, built once</small></span><b>$120,000</b></div>
 </div>
-<p class="fine">Payment on three milestones: 30% when the plan is signed off, 40% when the converted skills are verified, 30% at go-live.</p>
+<p class="fine">Platform setup is paid 50% at kick-off and 50% at handover. A full migration is paid on three milestones: 30% when the plan is signed off, 40% when the converted skills are verified, 30% at go-live.</p>
 </div>
 
+</aside>
+</section>
+<div style="margin-top:20px">
 <div class="card panel">
 <h2>What the fee covers</h2>
-<div class="cols">
+<div class="cols three">
 <div>
-<h3>Included</h3>
+<h3>Platform setup</h3>
+<ul>
+<li>Gemini Agent tenant, admin and access settings</li>
+<li>Up to 10 built-in connectors and 3 custom MCP servers set up, sign-in checked for users</li>
+<li>Governance settings agreed with your admins</li>
+<li>One education session for admins and early users</li>
+<li>A week of hypercare and handover notes</li>
+</ul>
+</div>
+<div>
+<h3>Full migration adds</h3>
 <ul>
 <li>Inventory of your Classic setup and a migration plan per item</li>
 <li>Each agent classified, converted to a Gemini Agent skill and verified against its Classic version</li>
-<li>Connectors set up again and sign-in checked for every user</li>
 <li>Chats, history and user-built skills exported and verified by sample</li>
-<li>Integration testing, UAT support and user education sessions</li>
+<li>Integration testing, UAT support and education sessions for every group of users</li>
 <li>Access opened in stages, with hypercare after each stage</li>
 </ul>
 </div>
@@ -218,25 +239,25 @@ button,input,select{font:inherit}
 </div>
 </div>
 </div>
-</aside>
-</section>
+</div>
 </form>
 
 <style>
 .foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 </style>
 <footer class="foot">
-<p class="fine" style="max-width:80ch">A planning estimate. A fixed quote follows the assessment and the signed-off inventory. Prices in US dollars, excluding taxes. Timelines assume Gemini Agent APIs are available and the agent architecture is agreed with Google. Classic stays live until the last owner signs off.</p>
+<p class="fine" style="max-width:80ch">A planning estimate. A fixed quote follows the assessment and the signed-off inventory. Prices in US dollars, excluding taxes. Timelines assume Gemini Agent APIs are available and the agent architecture is agreed with Google. A platform setup can be extended to a full migration later at the same rates. Classic stays live until the last owner signs off.</p>
 <p class="fine" style="font-family:var(--f-mono)">devx labs, December 2026</p>
 </footer>
 </div>
 
 <script>
 const IDS=['seats','chat','workflow','complex','builtin','mcp','notebooks','parallel','amortN'];
+const scope=()=>$('scope').value;
 // Commercial terms, matching the rate card on the page
-const RATE={baseFee:5000,pChat:450,pWorkflow:450,pComplex:450,seat1:20,tier1:500,seat2:15,tier2:2500,seat3:10,mcpIncluded:3,pMcp:750,pNotebook:250,roundTo:500,minFee:7500,accelCost:120000};
+const RATE={platform:12000,pChat:250,pWorkflow:250,pComplex:250,seat1:12,tier1:500,seat2:11,tier2:2500,seat3:10,builtinIncluded:10,pBuiltin:400,mcpIncluded:3,pMcp:750,pNotebook:250,roundTo:500,accelCost:120000};
 // Planning assumptions behind the timeline
-const PLAN={assessHours:3,convertMin:5,evalHours:1,evalParallel:1,runHoursPerWeek:40,vChat:0.3,vWorkflow:0.3,vComplex:0.3,nbDays:0.25,connDays:0.5,invBase:1,invPerAgent:0.02,dataBase:1,itPerAgent:0.03,itPerConn:0.2,uatBase:1,uatPerAgent:0.06,daysPerWeek:5,ownerLow:2,ownerHigh:3};
+const PLAN={platformBaseDays:4,assessHours:3,convertMin:5,evalHours:1,evalParallel:1,runHoursPerWeek:40,vChat:0.3,vWorkflow:0.3,vComplex:0.3,nbDays:0.25,connDays:0.5,invBase:1,invPerAgent:0.02,dataBase:1,itPerAgent:0.03,itPerConn:0.2,uatBase:1,uatPerAgent:0.06,daysPerWeek:5,ownerLow:2,ownerHigh:3};
 const PRESETS={100:{seats:100,chat:4,workflow:4,complex:2,builtin:3,mcp:0},1000:{seats:1000,chat:20,workflow:20,complex:10,builtin:6,mcp:2},5000:{seats:5000,chat:40,workflow:40,complex:20,builtin:9,mcp:3}};
 const $=id=>document.getElementById(id);
 const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)&&v>=0?v:0};
@@ -246,8 +267,18 @@ const usd=x=>'$'+f0(x);
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
 function calculate(v){
-  const P=PLAN,R=RATE;
-  const agents=v.chat+v.workflow+v.complex, conns=v.builtin+v.mcp, par=Math.max(1,v.parallel), seats=Math.max(0,v.seats);
+  const P=PLAN,R=RATE, platformOnly=scope()==='platform';
+  const conns=v.builtin+v.mcp;
+  const extraBuiltin=Math.max(0,v.builtin-R.builtinIncluded)*R.pBuiltin;
+  const extraMcp=Math.max(0,v.mcp-R.mcpIncluded)*R.pMcp;
+  if(platformOnly){
+    const raw=R.platform+extraBuiltin+extraMcp;
+    const fee=Math.round(raw/R.roundTo)*R.roundTo;
+    const elapsed=Math.max(2,Math.ceil((conns*P.connDays+P.platformBaseDays)/P.daysPerWeek*2)/2);
+    return {platformOnly,agents:0,conns,seats:0,extraBuiltin,extraMcp,fee,quote:fee,accel:0,elapsed,
+      milestones:[['50% at kick-off',0.5],['50% at handover',0.5]]};
+  }
+  const agents=v.chat+v.workflow+v.complex, par=Math.max(1,v.parallel), seats=Math.max(0,v.seats);
   // Timeline
   const setupDays=conns*P.connDays+P.dataBase*Math.pow(Math.max(seats,1)/100,0.46)+P.invBase+agents*P.invPerAgent;
   const verifyDays=v.chat*P.vChat+v.workflow*P.vWorkflow+v.complex*P.vComplex+v.notebooks*P.nbDays;
@@ -265,18 +296,17 @@ function calculate(v){
   const agentFee=v.chat*R.pChat+v.workflow*R.pWorkflow+v.complex*R.pComplex;
   const s1=Math.min(seats,R.tier1), s2=Math.min(Math.max(seats-R.tier1,0),R.tier2-R.tier1), s3=Math.max(seats-R.tier2,0);
   const seatFee=s1*R.seat1+s2*R.seat2+s3*R.seat3;
-  const extraMcp=Math.max(0,v.mcp-R.mcpIncluded)*R.pMcp;
   const nbFee=v.notebooks*R.pNotebook;
-  const raw=R.baseFee+agentFee+seatFee+extraMcp+nbFee;
-  let fee=Math.round(raw/R.roundTo)*R.roundTo;
-  const floored=fee<R.minFee; if(floored) fee=R.minFee;
+  const raw=R.platform+agentFee+seatFee+extraBuiltin+extraMcp+nbFee;
+  const fee=Math.round(raw/R.roundTo)*R.roundTo;
   const mode=$('accelMode').value;
   let accel=0, accelLabel='';
   if(mode==='full'){accel=R.accelCost;accelLabel='Accelerator build, one-off';}
   else if(mode==='amortise'){const n=Math.max(1,Math.round(v.amortN));accel=Math.round(R.accelCost/n/R.roundTo)*R.roundTo;accelLabel='Accelerator build, 1 of '+n+' shares';}
-  return {agents,conns,seats,agentFee,seatFee,s1,s2,s3,extraMcp,nbFee,fee,floored,accel,accelLabel,quote:fee+accel,
+  return {platformOnly,agents,conns,seats,agentFee,seatFee,s1,s2,s3,extraBuiltin,extraMcp,nbFee,fee,accel,accelLabel,quote:fee+accel,
     phases:[{name:'Assess, export and configure',weeks:setup,cls:'s1'},{name:'Convert, evaluate and verify',weeks:verify,cls:'s2',note:pacedBy},{name:'Testing, UAT and go-live',weeks:close,cls:'s3'}],
-    elapsed,runHours,ownerLow:agents*P.ownerLow,ownerHigh:agents*P.ownerHigh};
+    elapsed,runHours,ownerLow:agents*P.ownerLow,ownerHigh:agents*P.ownerHigh,
+    milestones:[['30% when the plan is signed off',0.3],['40% when the converted skills are verified',0.4],['30% at go-live',0.3]]};
 }
 
 function fill(r){const lo=+r.min,hi=+r.max,x=Math.min(hi,Math.max(lo,+r.value||0));r.style.setProperty('--p',((x-lo)/(hi-lo)*100)+'%')}
@@ -284,35 +314,50 @@ function fill(r){const lo=+r.min,hi=+r.max,x=Math.min(hi,Math.max(lo,+r.value||0
 function render(){
   const v={};IDS.forEach(id=>v[id]=num(id));
   const r=calculate(v);
-  $('amortRow').hidden=$('accelMode').value!=='amortise';
-  $('agentTotal').textContent=r.agents+' in total';
+  const po=r.platformOnly;
+  document.querySelectorAll('[data-full]').forEach(e=>e.hidden=po);
+  document.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scope===scope()?'true':'false'));
+  $('amortRow').hidden=po||$('accelMode').value!=='amortise';
   $('connTotal').textContent=r.conns+' in total';
+  $('oFeeLabel').textContent=po?'Platform setup, fixed fee, USD':'Full migration, fixed fee, USD';
   $('oPrice').textContent=usd(r.quote);
-  $('oPriceNote').textContent=r.accel>0?'migration services plus the accelerator build':'for the migration services';
+  $('oPriceNote').textContent=po?'whatever the seat count':(r.accel>0?'migration services plus the accelerator build':'for the migration services');
   $('oElapsed').textContent='about '+f1(r.elapsed);
-  $('oPerSeat').textContent=usd(r.fee/Math.max(1,r.seats));
-  $('oRun').textContent=f0(r.runHours);
-  $('oOwner').textContent=r.ownerLow===r.ownerHigh?f0(r.ownerLow):f0(r.ownerLow)+'\u2013'+f0(r.ownerHigh);
-  $('oStrip').innerHTML=r.phases.map(p=>'<div class="'+p.cls+'" style="flex-grow:'+Math.max(p.weeks,0.05)+'">'+f1(p.weeks)+'</div>').join('');
-  $('oStrip').setAttribute('aria-label',r.phases.map(p=>p.name+' '+f1(p.weeks)+' weeks').join(', '));
-  const sw={s1:'var(--accent-3)',s2:'var(--accent-2)',s3:'#FFFFFF'};
-  $('oLegend').innerHTML=r.phases.map(p=>'<span><i style="background:'+sw[p.cls]+'"></i>'+esc(p.name)+', '+f1(p.weeks)+' weeks'+(p.note?' ('+esc(p.note)+')':'')+'</span>').join('');
+  $('oElapsedNote').textContent=po?'weeks to set up and hand over':'weeks, with the accelerators in place';
+  $('oStrip').hidden=po; $('oLegend').hidden=po;
+  $('oScope').hidden=!po;
   const L=[];
-  L.push('<div><span>Base fee</span><b>'+usd(RATE.baseFee)+'</b></div>');
-  L.push('<div><span>'+r.agents+' agents converted and verified</span><b>'+usd(r.agentFee)+'</b></div>');
-  const tiers=[];
-  if(r.s1>0) tiers.push(f0(r.s1)+' \u00d7 '+usd(RATE.seat1));
-  if(r.s2>0) tiers.push(f0(r.s2)+' \u00d7 '+usd(RATE.seat2));
-  if(r.s3>0) tiers.push(f0(r.s3)+' \u00d7 '+usd(RATE.seat3));
-  L.push('<div><span>Seats moved, '+tiers.join(' + ')+'</span><b>'+usd(r.seatFee)+'</b></div>');
-  if(r.extraMcp>0) L.push('<div><span>Custom MCP servers beyond '+RATE.mcpIncluded+'</span><b>'+usd(r.extraMcp)+'</b></div>');
-  if(r.nbFee>0) L.push('<div><span>'+f0(v.notebooks)+' notebooks, verified by hand</span><b>'+usd(r.nbFee)+'</b></div>');
-  L.push('<div><span>'+(r.floored?'Raised to the minimum fee':'Rounded to the nearest '+usd(RATE.roundTo))+'</span><b>'+usd(r.fee)+'</b></div>');
-  if(r.accel>0) L.push('<div><span>'+esc(r.accelLabel)+'</span><b>'+usd(r.accel)+'</b></div>');
-  L.push('<div class="tot"><span>Fixed fee</span><b>'+usd(r.quote)+'</b></div>');
+  if(po){
+    $('oScope').innerHTML='<div><span class="k">What is included</span></div>'+['Tenant, admin and access settings','Up to 10 built-in connectors and 3 custom MCP servers','Governance settings, sign-in checked for users','One education session, a week of hypercare'].map(t=>'<div><span>'+t+'</span></div>').join('');
+    L.push('<div><span>Platform setup</span><b>'+usd(RATE.platform)+'</b></div>');
+    if(r.extraBuiltin>0) L.push('<div><span>Built-in connectors beyond '+RATE.builtinIncluded+'</span><b>'+usd(r.extraBuiltin)+'</b></div>');
+    if(r.extraMcp>0) L.push('<div><span>Custom MCP servers beyond '+RATE.mcpIncluded+'</span><b>'+usd(r.extraMcp)+'</b></div>');
+    L.push('<div class="tot"><span>Fixed fee</span><b>'+usd(r.quote)+'</b></div>');
+  } else {
+    $('agentTotal').textContent=r.agents+' in total';
+    $('oPerSeat').textContent=usd(r.fee/Math.max(1,r.seats));
+    $('oRun').textContent=f0(r.runHours);
+    $('oOwner').textContent=r.ownerLow===r.ownerHigh?f0(r.ownerLow):f0(r.ownerLow)+'\u2013'+f0(r.ownerHigh);
+    $('oStrip').innerHTML=r.phases.map(p=>'<div class="'+p.cls+'" style="flex-grow:'+Math.max(p.weeks,0.05)+'">'+f1(p.weeks)+'</div>').join('');
+    $('oStrip').setAttribute('aria-label',r.phases.map(p=>p.name+' '+f1(p.weeks)+' weeks').join(', '));
+    const sw={s1:'var(--accent-3)',s2:'var(--accent-2)',s3:'#FFFFFF'};
+    $('oLegend').innerHTML=r.phases.map(p=>'<span><i style="background:'+sw[p.cls]+'"></i>'+esc(p.name)+', '+f1(p.weeks)+' weeks'+(p.note?' ('+esc(p.note)+')':'')+'</span>').join('');
+    L.push('<div><span>Platform setup</span><b>'+usd(RATE.platform)+'</b></div>');
+    L.push('<div><span>'+r.agents+' agents converted and verified</span><b>'+usd(r.agentFee)+'</b></div>');
+    const tiers=[];
+    if(r.s1>0) tiers.push(f0(r.s1)+' \u00d7 '+usd(RATE.seat1));
+    if(r.s2>0) tiers.push(f0(r.s2)+' \u00d7 '+usd(RATE.seat2));
+    if(r.s3>0) tiers.push(f0(r.s3)+' \u00d7 '+usd(RATE.seat3));
+    L.push('<div><span>Seats moved, '+tiers.join(' + ')+'</span><b>'+usd(r.seatFee)+'</b></div>');
+    if(r.extraBuiltin>0) L.push('<div><span>Built-in connectors beyond '+RATE.builtinIncluded+'</span><b>'+usd(r.extraBuiltin)+'</b></div>');
+    if(r.extraMcp>0) L.push('<div><span>Custom MCP servers beyond '+RATE.mcpIncluded+'</span><b>'+usd(r.extraMcp)+'</b></div>');
+    if(r.nbFee>0) L.push('<div><span>'+f0(v.notebooks)+' notebooks, verified by hand</span><b>'+usd(r.nbFee)+'</b></div>');
+    L.push('<div><span>Rounded to the nearest '+usd(RATE.roundTo)+'</span><b>'+usd(r.fee)+'</b></div>');
+    if(r.accel>0) L.push('<div><span>'+esc(r.accelLabel)+'</span><b>'+usd(r.accel)+'</b></div>');
+    L.push('<div class="tot"><span>Fixed fee</span><b>'+usd(r.quote)+'</b></div>');
+  }
   $('oLines').innerHTML=L.join('');
-  const m=[['30% when the plan is signed off',0.3],['40% when the converted skills are verified',0.4],['30% at go-live',0.3]];
-  $('oMilestones').innerHTML='<div><span class="k">Payment milestones</span></div>'+m.map(x=>'<div><span>'+x[0]+'</span><b>'+usd(r.quote*x[1])+'</b></div>').join('');
+  $('oMilestones').innerHTML='<div><span class="k">Payment milestones</span></div>'+r.milestones.map(x=>'<div><span>'+x[0]+'</span><b>'+usd(r.quote*x[1])+'</b></div>').join('');
   document.querySelectorAll('[data-preset]').forEach(b=>{const p=PRESETS[b.dataset.preset];b.setAttribute('aria-pressed',Object.keys(p).every(k=>v[k]===p[k])?'true':'false')});
   document.querySelectorAll('input[type=range]').forEach(fill);
 }
@@ -327,6 +372,8 @@ $('inputs').addEventListener('input',e=>{
 $('inputs').addEventListener('change',render);
 $('inputs').addEventListener('submit',e=>e.preventDefault());
 document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{const p=PRESETS[b.dataset.preset];Object.keys(p).forEach(k=>setField(k,p[k]))}));
+document.querySelectorAll('[data-scope]').forEach(b=>b.addEventListener('click',()=>{$('scope').value=b.dataset.scope;location.hash=b.dataset.scope==='platform'?'platform':'';render()}));
+if(location.hash==='#platform')$('scope').value='platform';
 render();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
